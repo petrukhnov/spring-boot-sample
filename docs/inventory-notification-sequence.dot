@@ -1,0 +1,106 @@
+digraph InventoryNotificationSequence {
+    graph [
+        bgcolor="white",
+        dpi=85,
+        fontname="Arial",
+        fontsize=24,
+        label="Inventory notification sequence\nAfter-commit impact processing, recovery polling, and RabbitMQ delivery",
+        labelloc=t,
+        layout=neato,
+        margin=0.2,
+        outputorder=edgesfirst,
+        pad=0.3,
+        splines=line
+    ]
+    node [fontname="Arial", fontsize=16]
+    edge [
+        arrowsize=0.75,
+        color="#3b4c63",
+        fontname="Arial",
+        fontsize=15,
+        penwidth=1.2
+    ]
+
+    manager [label="Manager", pos="80,1480!", shape=box, style="rounded,filled", fillcolor="#f4f7fb"]
+    service [label="ManagerInventoryService", pos="340,1480!", shape=box, style="rounded,filled", fillcolor="#f4f7fb"]
+    database [label="Inventory database", pos="600,1480!", shape=box, style="rounded,filled", fillcolor="#e8f4e8"]
+    impact [label="Async impact worker\n(listener + processor)", pos="860,1480!", shape=box, style="rounded,filled", fillcolor="#f4f7fb"]
+    poller [label="InventoryOutboxPoller", pos="1120,1480!", shape=box, style="rounded,filled", fillcolor="#f4f7fb"]
+    delivery [label="NotificationDeliveryProcessor", pos="1380,1480!", shape=box, style="rounded,filled", fillcolor="#f4f7fb"]
+    broker [label="RabbitMQ", pos="1640,1480!", shape=box, style="rounded,filled", fillcolor="#fff0dc"]
+    consumer [label="NotificationQueueListener", pos="1900,1480!", shape=box, style="rounded,filled", fillcolor="#f4f7fb"]
+
+    manager_end [label="", pos="80,-100!", shape=point, width=0.01]
+    service_end [label="", pos="340,-100!", shape=point, width=0.01]
+    database_end [label="", pos="600,-100!", shape=point, width=0.01]
+    impact_end [label="", pos="860,-100!", shape=point, width=0.01]
+    poller_end [label="", pos="1120,-100!", shape=point, width=0.01]
+    delivery_end [label="", pos="1380,-100!", shape=point, width=0.01]
+    broker_end [label="", pos="1640,-100!", shape=point, width=0.01]
+    consumer_end [label="", pos="1900,-100!", shape=point, width=0.01]
+
+    manager -> manager_end [arrowhead=none, color="#9aa7b7", style=dashed]
+    service -> service_end [arrowhead=none, color="#9aa7b7", style=dashed]
+    database -> database_end [arrowhead=none, color="#9aa7b7", style=dashed]
+    impact -> impact_end [arrowhead=none, color="#9aa7b7", style=dashed]
+    poller -> poller_end [arrowhead=none, color="#9aa7b7", style=dashed]
+    delivery -> delivery_end [arrowhead=none, color="#9aa7b7", style=dashed]
+    broker -> broker_end [arrowhead=none, color="#9aa7b7", style=dashed]
+    consumer -> consumer_end [arrowhead=none, color="#9aa7b7", style=dashed]
+
+    node [label="", shape=point, style=invis, width=0.01]
+    manager_1 [pos="80,1370!"]
+    service_1 [pos="340,1370!"]
+    service_2 [pos="340,1280!"]
+    database_2 [pos="600,1280!"]
+    service_3 [pos="340,1190!"]
+    database_3 [pos="600,1190!"]
+    service_4 [pos="340,1100!"]
+    impact_4 [pos="860,1100!"]
+    database_5 [pos="600,1010!"]
+    service_5 [pos="340,1010!"]
+    service_6 [pos="340,920!"]
+    manager_6 [pos="80,920!"]
+    impact_7 [pos="860,920!"]
+    database_7 [pos="600,920!"]
+    database_8 [pos="600,830!"]
+    impact_8 [pos="860,830!"]
+    impact_9 [pos="860,740!"]
+    database_9 [pos="600,740!"]
+    impact_10 [pos="860,650!"]
+    database_10 [pos="600,650!"]
+    poller_11 [pos="1120,560!"]
+    impact_11 [pos="860,560!"]
+    poller_12 [pos="1120,470!"]
+    delivery_12 [pos="1380,470!"]
+    delivery_13 [pos="1380,380!"]
+    database_13 [pos="600,380!"]
+    delivery_14 [pos="1380,290!"]
+    broker_14 [pos="1640,290!"]
+    broker_15 [pos="1640,200!"]
+    consumer_15 [pos="1900,200!"]
+    delivery_16 [pos="1380,150!"]
+    delivery_17 [pos="1380,100!"]
+    database_17 [pos="600,100!"]
+
+    manager_1 -> service_1 [label="1  POST create maintenance"]
+    service_2 -> database_2 [label="2  Save maintenance window"]
+    service_3 -> database_3 [label="3  Save ImpactOutboxEvent"]
+    service_4 -> impact_4 [label="4  Publish wake-up event ID; listener waits for commit"]
+    database_5 -> service_5 [label="5  Commit transaction"]
+    service_6 -> manager_6 [label="6  Return HTTP response"]
+    impact_7 -> database_7 [label="7  Claim event; read reservations, capacity, and maintenance"]
+    database_8 -> impact_8 [label="Assessment data"]
+    impact_9 -> database_9 [label="Per at-risk owner: persist API-readable LocalNotification + delivery outbox"]
+    impact_10 -> database_10 [label="Mark impact event complete"]
+    poller_11 -> impact_11 [
+        label="Recovery processNext() if wake-up is missed or service restarts\n5-minute default; same atomic claim path",
+        style=dashed
+    ]
+    poller_12 -> delivery_12 [label="Delivery processNext() (1-second default)"]
+    delivery_13 -> database_13 [label="Claim delivery row; load notification"]
+    delivery_14 -> broker_14 [label="Publish persistent JSON"]
+    broker_15 -> consumer_15 [label="Consume notification-delivery; decode and log (no persistence)"]
+    broker_15 -> delivery_16 [label="Publisher confirm and routing result"]
+    delivery_17 -> database_17 [label="Mark complete or retry with backoff"]
+}

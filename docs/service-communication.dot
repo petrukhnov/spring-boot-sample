@@ -1,0 +1,50 @@
+digraph ServiceCommunication {
+    graph [
+        bgcolor="white",
+        fontname="Arial",
+        fontsize=20,
+        label="Service communication",
+        labelloc=t,
+        nodesep=0.7,
+        pad=0.35,
+        rankdir=LR,
+        ranksep=0.9,
+        splines=polyline
+    ]
+    node [
+        color="#3b4c63",
+        fillcolor="#f4f7fb",
+        fontname="Arial",
+        fontsize=12,
+        margin="0.18,0.12",
+        shape=box,
+        style="rounded,filled"
+    ]
+    edge [
+        color="#3b4c63",
+        fontname="Arial",
+        fontsize=10,
+        arrowsize=0.8
+    ]
+
+    auth [label="Auth service\nJWT issuer + JWKS"]
+    inventory [label="Inventory API\nREST + impact/outbox workers"]
+    notification [label="Notification service\nRabbitMQ consumer; no DB writes"]
+    database [
+        fillcolor="#e8f4e8",
+        label="PostgreSQL\nper-service databases",
+        shape=cylinder,
+        style=filled
+    ]
+    rabbitmq [
+        fillcolor="#fff0dc",
+        label="RabbitMQ\nnotification-delivery queue",
+        shape=component,
+        style=filled
+    ]
+
+    auth -> database [label="accounts"]
+    inventory -> database [label="domain + outboxes"]
+    inventory -> rabbitmq [label="persistent JSON"]
+    rabbitmq -> notification [label="consume"]
+}

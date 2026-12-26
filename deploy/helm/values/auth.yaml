@@ -1,0 +1,37 @@
+image:
+  repository: inventory-auth
+  tag: local
+
+springConfig:
+  spring:
+    application:
+      name: auth
+    jpa:
+      hibernate:
+        ddl-auto: none
+      open-in-view: false
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health,info
+      endpoint:
+        health:
+          probes:
+            enabled: true
+  auth:
+    oauth:
+      issuer: http://auth
+      audience: inventory-api
+      signing:
+        private-key: file:/run/secrets/auth/private-key.pem
+        public-key: file:/run/secrets/auth/public-key.pem
+
+signingKey:
+  secretName: auth-signing-key
+
+postgresql:
+  auth:
+    database: auth
+    username: auth_user
+    password: local-auth-password

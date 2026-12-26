@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inventoryapi:auth:jwks:v1",
+  "title": "JSON Web Key Set v1",
+  "type": "object",
+  "required": [
+    "keys"
+  ],
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kty",
+          "kid",
+          "n",
+          "e"
+        ],
+        "properties": {
+          "kty": {
+            "const": "RSA"
+          },
+          "kid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "n": {
+            "type": "string",
+            "minLength": 1
+          },
+          "e": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

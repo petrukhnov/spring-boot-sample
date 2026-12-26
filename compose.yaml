@@ -1,0 +1,116 @@
+services:
+  shared-postgres:
+    image: docker.io/library/postgres:19-alpine
+    profiles: [auth, inventory-api, notification-service]
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory_user
+      POSTGRES_PASSWORD: inventory_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - shared-postgres-data:/var/lib/postgresql
+      - ./postgres/init/01-create-schemas.sql:/docker-entrypoint-initdb.d/01-create-schemas.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U inventory_user -d inventory]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: docker.io/library/rabbitmq:4-management-alpine
+    profiles: [inventory-api, notification-service]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-inventory}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-inventory_password}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: cit-auth
+    profiles: [auth, inventory-api, notification-service]
+    environment:
+      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:postgresql://shared-postgres:5432/inventory?currentSchema=auth}"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:-inventory_user}"
+      SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:-inventory_password}"
+      AUTH_OAUTH_ISSUER: "${AUTH_OAUTH_ISSUER:-http://localhost:8081}"
+      AUTH_OAUTH_AUDIENCE: "${AUTH_OAUTH_AUDIENCE:-inventory-api}"
+      AUTH_SIGNING_PRIVATE_KEY: file:/run/secrets/auth/private-key.pem
+      AUTH_SIGNING_PUBLIC_KEY: file:/run/secrets/auth/public-key.pem
+    ports:
+      - "8081:8080"
+    volumes:
+      - ${AUTH_SIGNING_KEY_DIR:-./secrets/auth}:/run/secrets/auth:ro
+    depends_on:
+      shared-postgres:
+        condition: service_healthy
+
+  inventory-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: cit-inventory
+    profiles: [inventory-api]
+    environment:
+      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:postgresql://shared-postgres:5432/inventory?currentSchema=inventory}"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:-inventory_user}"
+      SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:-inventory_password}"
+      AUTH_OAUTH_ISSUER: "${AUTH_OAUTH_ISSUER:-http://localhost:8081}"
+      AUTH_OAUTH_AUDIENCE: "${AUTH_OAUTH_AUDIENCE:-inventory-api}"
+      AUTH_OAUTH_JWK_SET_URI: http://auth:8080/oauth2/jwks
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-inventory}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-inventory_password}
+    ports:
+      - "8082:8080"
+    depends_on:
+      shared-postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: cit-notification
+    profiles: [notification-service]
+    environment:
+      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:postgresql://shared-postgres:5432/inventory?currentSchema=notification}"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:-inventory_user}"
+      SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:-inventory_password}"
+      AUTH_OAUTH_ISSUER: "${AUTH_OAUTH_ISSUER:-http://localhost:8081}"
+      AUTH_OAUTH_AUDIENCE: "${AUTH_OAUTH_AUDIENCE:-inventory-api}"
+      AUTH_OAUTH_JWK_SET_URI: http://auth:8080/oauth2/jwks
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-inventory}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-inventory_password}
+    ports:
+      - "8083:8080"
+    depends_on:
+      shared-postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  shared-postgres-data:
+  rabbitmq-data:

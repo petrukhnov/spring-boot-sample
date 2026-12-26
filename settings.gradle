@@ -1,0 +1,3 @@
+rootProject.name = 'inventoryapi'
+
+include 'cit-auth', 'cit-inventory', 'cit-notification'

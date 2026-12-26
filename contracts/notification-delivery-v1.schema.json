@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inventoryapi:notification-delivery:v1",
+  "title": "Notification delivery message v1",
+  "type": "object",
+  "required": [
+    "notificationId",
+    "userId",
+    "title",
+    "message"
+  ],
+  "properties": {
+    "notificationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "userId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "title": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    }
+  }
+}

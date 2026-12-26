@@ -1,0 +1,32 @@
+image:
+  repository: inventory-api
+  tag: local
+
+springConfig:
+  spring:
+    application:
+      name: inventory-api
+    jpa:
+      hibernate:
+        ddl-auto: none
+      open-in-view: false
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health,info
+      endpoint:
+        health:
+          probes:
+            enabled: true
+  auth:
+    oauth:
+      issuer: http://auth
+      audience: inventory-api
+      jwk-set-uri: http://auth/oauth2/jwks
+
+postgresql:
+  auth:
+    database: inventory
+    username: inventory_user
+    password: local-inventory-password

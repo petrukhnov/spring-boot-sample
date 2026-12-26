@@ -1,0 +1,46 @@
+replicaCount: 1
+
+image:
+  repository: example/microservice
+  tag: latest
+  pullPolicy: IfNotPresent
+
+containerPort: 8080
+
+service:
+  port: 80
+
+springConfig:
+  spring:
+    application:
+      name: microservice
+    jpa:
+      hibernate:
+        ddl-auto: none
+      open-in-view: false
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health,info
+    endpoint:
+      health:
+        probes:
+          enabled: true
+
+postgresql:
+  image: postgres:16-alpine
+  auth:
+    database: microservice
+    username: microservice_user
+    password: local-dev-only
+  persistence:
+    size: 1Gi
+    storageClass: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi

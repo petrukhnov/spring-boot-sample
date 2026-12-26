@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inventoryapi:auth:token-request:v1",
+  "title": "OAuth client credentials token request v1",
+  "type": "object",
+  "required": [
+    "grant_type"
+  ],
+  "properties": {
+    "grant_type": {
+      "const": "client_credentials"
+    },
+    "scope": {
+      "type": "string"
+    }
+  }
+}

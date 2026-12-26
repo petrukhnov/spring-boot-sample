@@ -1,0 +1,8 @@
+description = 'Notification service'
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-rabbitmq'
+    implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+}

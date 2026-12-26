@@ -1,0 +1,17 @@
+openapi: 3.1.1
+info:
+  title: Notification delivery API
+  version: 1.0.0
+paths:
+  /api/notifications:
+    post:
+      operationId: receiveNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./notification-delivery-v1.schema.json
+      responses:
+        '200':
+          description: Notification message received

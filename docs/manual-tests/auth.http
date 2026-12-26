@@ -1,0 +1,26 @@
+# Select the `local` environment and run this file before the scenarios.
+# The response handlers store bearer tokens as global HTTP Client variables.
+
+### User 1 token
+POST {{authUrl}}/oauth2/token
+Authorization: Basic {{user1Basic}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=api
+> {% client.global.set("user1Token", response.body.access_token); %}
+
+### User 2 token
+POST {{authUrl}}/oauth2/token
+Authorization: Basic {{user2Basic}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=api
+> {% client.global.set("user2Token", response.body.access_token); %}
+
+### Manager token
+POST {{authUrl}}/oauth2/token
+Authorization: Basic {{managerBasic}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=api
+> {% client.global.set("managerToken", response.body.access_token); %}

@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/inventory?currentSchema=notification}
+    username: ${SPRING_DATASOURCE_USERNAME:inventory_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:inventory_password}
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:inventory}
+    password: ${SPRING_RABBITMQ_PASSWORD:inventory_password}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+auth:
+  oauth:
+    issuer: ${AUTH_OAUTH_ISSUER:http://localhost:8081}
+    audience: ${AUTH_OAUTH_AUDIENCE:inventory-api}
+    jwk-set-uri: ${AUTH_OAUTH_JWK_SET_URI:http://localhost:8081/oauth2/jwks}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+notification:
+  delivery:
+    queue: ${NOTIFICATION_DELIVERY_QUEUE:notification-delivery}

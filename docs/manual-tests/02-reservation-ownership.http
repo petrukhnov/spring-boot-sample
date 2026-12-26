@@ -1,0 +1,45 @@
+### Reservations are owner-scoped, including for managers
+# User 1 creates a reservation. User 2 and a manager must not see or cancel it.
+
+### Create pool (expect 201)
+POST {{apiUrl}}/api/manager/pools
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"name":"manual-ownership-{{$uuid}}"}
+> {% client.global.set("ownershipPoolId", response.body.id); %}
+
+### Add one instance (expect 201)
+POST {{apiUrl}}/api/manager/pools/{{ownershipPoolId}}/instances
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"name":"drill1"}
+
+### User 1 creates reservation (expect 201)
+POST {{apiUrl}}/api/reservations
+Authorization: Bearer {{user1Token}}
+Content-Type: application/json
+
+{"poolId":"{{ownershipPoolId}}","quantity":1,"startsAt":"2030-06-03T10:00:00Z","endsAt":"2030-06-03T11:00:00Z"}
+> {% client.global.set("ownedReservationId", response.body.id); %}
+
+### User 1 lists reservations (expect reservation ID)
+GET {{apiUrl}}/api/reservations
+Authorization: Bearer {{user1Token}}
+
+### User 2 lists reservations (must not contain reservation ID)
+GET {{apiUrl}}/api/reservations
+Authorization: Bearer {{user2Token}}
+
+### User 2 attempts to cancel User 1's reservation (expect 404)
+DELETE {{apiUrl}}/api/reservations/{{ownedReservationId}}
+Authorization: Bearer {{user2Token}}
+
+### Manager lists reservations (must not contain reservation ID)
+GET {{apiUrl}}/api/reservations
+Authorization: Bearer {{managerToken}}
+
+### Manager attempts to cancel User 1's reservation (expect 404)
+DELETE {{apiUrl}}/api/reservations/{{ownedReservationId}}
+Authorization: Bearer {{managerToken}}

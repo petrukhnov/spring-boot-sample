@@ -1,0 +1,59 @@
+### Offboarding generates owner-scoped notifications asynchronously
+# Two users reserve the pool's two units. Offboarding one instance puts reservations at risk.
+
+### Create pool (expect 201)
+POST {{apiUrl}}/api/manager/pools
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"name":"manual-notification-{{$uuid}}"}
+> {% client.global.set("notificationPoolId", response.body.id); %}
+
+### Add first instance (expect 201)
+POST {{apiUrl}}/api/manager/pools/{{notificationPoolId}}/instances
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"name":"saw1"}
+> {% client.global.set("offboardInstanceId", response.body.id); %}
+
+### Add second instance (expect 201)
+POST {{apiUrl}}/api/manager/pools/{{notificationPoolId}}/instances
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"name":"saw2"}
+
+### User 1 reserves one unit (expect 201)
+POST {{apiUrl}}/api/reservations
+Authorization: Bearer {{user1Token}}
+Content-Type: application/json
+
+{"poolId":"{{notificationPoolId}}","quantity":1,"startsAt":"2030-06-04T10:00:00Z","endsAt":"2030-06-04T11:00:00Z"}
+> {% client.global.set("user1ReservationId", response.body.id); %}
+
+### User 2 reserves one unit (expect 201)
+POST {{apiUrl}}/api/reservations
+Authorization: Bearer {{user2Token}}
+Content-Type: application/json
+
+{"poolId":"{{notificationPoolId}}","quantity":1,"startsAt":"2030-06-04T10:00:00Z","endsAt":"2030-06-04T11:00:00Z"}
+> {% client.global.set("user2ReservationId", response.body.id); %}
+
+### Manager offboards one instance (expect 204)
+DELETE {{apiUrl}}/api/manager/instances/{{offboardInstanceId}}
+Authorization: Bearer {{managerToken}}
+
+### Poll User 1 notifications until the impact event is processed
+GET {{apiUrl}}/api/notifications
+Authorization: Bearer {{user1Token}}
+
+### Poll User 2 notifications until the impact event is processed
+GET {{apiUrl}}/api/notifications
+Authorization: Bearer {{user2Token}}
+
+### Manager cannot read either user's notifications
+GET {{apiUrl}}/api/notifications
+Authorization: Bearer {{managerToken}}
+
+# Repeat the notification GETs until each user sees a "Reservation at risk" notification for their own reservation ID. Neither user must see the other's reservation ID; the manager response must contain neither. An immediate empty response is expected while asynchronous processing is pending.
